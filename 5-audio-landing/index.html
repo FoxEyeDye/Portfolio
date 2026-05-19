@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ethereal Soundscapes - Studio</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;900&display=swap');
+
+        :root {
+            --primary: #7c3aed;
+            --secondary: #a78bfa;
+            --accent: #f59e0b;
+            --bg: #0c0a1d;
+            --text: #e2e8f0;
+            --text-muted: #6b7280;
+        }
+
+        html { scroll-behavior: smooth; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); overflow-x: hidden; }
+
+        /* Sound Toggle */
+        #sound-toggle {
+            position: fixed; top: 20px; right: 20px; z-index: 1000;
+            background: rgba(124,58,237,0.2); border: 1px solid var(--primary);
+            color: var(--text); padding: 10px 16px; border-radius: 24px;
+            cursor: pointer; font-size: 0.85rem; backdrop-filter: blur(10px);
+            transition: all 0.3s;
+        }
+        #sound-toggle:hover { background: rgba(124,58,237,0.4); }
+
+        /* Hero Section */
+        .hero {
+            min-height: 100vh; display: flex; flex-direction: column;
+            align-items: center; justify-content: center; text-align: center;
+            padding: 40px 20px; position: relative; overflow: hidden;
+        }
+        .hero::before {
+            content: ''; position: absolute; width: 600px; height: 600px;
+            background: radial-gradient(circle, rgba(124,58,237,0.15), transparent);
+            top: -200px; right: -200px; border-radius: 50%;
+            animation: float 8s ease-in-out infinite alternate;
+        }
+        .hero::after {
+            content: ''; position: absolute; width: 400px; height: 400px;
+            background: radial-gradient(circle, rgba(245,158,11,0.1), transparent);
+            bottom: -100px; left: -100px; border-radius: 50%;
+            animation: float 6s ease-in-out infinite alternate-reverse;
+        }
+        @keyframes float { from { transform: translate(0, 0) scale(1); } to { transform: translate(30px, -30px) scale(1.1); } }
+
+        .hero-content { position: relative; z-index: 1; max-width: 800px; }
+        .hero-badge {
+            display: inline-block; padding: 6px 16px;
+            background: rgba(124,58,237,0.2); border: 1px solid var(--primary);
+            border-radius: 20px; font-size: 0.8rem; color: var(--secondary);
+            margin-bottom: 24px; letter-spacing: 2px;
+        }
+        .hero h1 {
+            font-size: clamp(2.5rem, 8vw, 5rem); font-weight: 900;
+            line-height: 1.1; margin-bottom: 20px;
+        }
+        .hero h1 .gradient { background: linear-gradient(135deg, var(--primary), var(--accent)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+        .hero p { font-size: 1.1rem; color: var(--text-muted); max-width: 500px; margin: 0 auto 32px; line-height: 1.6; }
+
+        .hero-cta { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
+        .btn { padding: 14px 32px; border-radius: 12px; font-weight: 600; font-size: 0.95rem; cursor: pointer; text-decoration: none; transition: all 0.3s; display: inline-flex; align-items: center; gap: 8px; }
+        .btn-primary { background: linear-gradient(135deg, var(--primary), #6d28d9); color: white; border: none; }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(124,58,237,0.4); }
+        .btn-outline { background: transparent; border: 1px solid var(--text-muted); color: var(--text); }
+        .btn-outline:hover { border-color: var(--primary); color: var(--secondary); }
+
+        /* Music waveform animation */
+        .hero-wave {
+            display: flex; gap: 4px; justify-content: center; margin-top: 40px;
+            position: relative; z-index: 1;
+        }
+        .hero-wave .bar {
+            width: 4px; height: 20px; background: var(--primary);
+            border-radius: 2px; animation: wave 0.8s ease-in-out infinite alternate;
+        }
+        .hero-wave .bar:nth-child(2) { height: 35px; animation-delay: 0.1s; background: var(--secondary); }
+        .hero-wave .bar:nth-child(3) { height: 50px; animation-delay: 0.2s; background: var(--primary); }
+        .hero-wave .bar:nth-child(4) { height: 30px; animation-delay: 0.3s; background: var(--secondary); }
+        .hero-wave .bar:nth-child(5) { height: 45px; animation-delay: 0.4s; background: var(--primary); }
+        .hero-wave .bar:nth-child(6) { height: 25px; animation-delay: 0.5s; background: var(--secondary); }
+        .hero-wave .bar:nth-child(7) { height: 40px; animation-delay: 0.15s; background: var(--primary); }
+        .hero-wave .bar:nth-child(8) { height: 15px; animation-delay: 0.35s; background: var(--secondary); }
+        @keyframes wave { from { transform: scaleY(1); } to { transform: scaleY(1.5); } }
+
+        /* Scroll indicator */
+        .scroll-indicator {
+            position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%);
+            z-index: 1; display: flex; flex-direction: column; align-items: center;
+            gap: 8px; color: var(--text-muted); font-size: 0.8rem;
+            animation: bounce 2s ease-in-out infinite;
+        }
+        @keyframes bounce { 0%, 100% { transform: translateX(-50%) translateY(0); } 50% { transform: translateX(-50%) translateY(10px); } }
+
+        /* Sections */
+        section { padding: 100px 20px; max-width: 1100px; margin: 0 auto; }
+        .section-title { font-size: 2rem; font-weight: 700; margin-bottom: 12px; text-align: center; }
+        .section-subtitle { color: var(--text-muted); text-align: center; margin-bottom: 48px; font-size: 1rem; }
+
+        /* Features */
+        .features-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 24px; }
+        .feature-card {
+            background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06);
+            border-radius: 16px; padding: 32px 24px; transition: all 0.4s;
+            opacity: 0; transform: translateY(30px);
+        }
+        .feature-card.visible { opacity: 1; transform: translateY(0); }
+        .feature-card:hover { background: rgba(124,58,237,0.08); border-color: var(--primary); transform: translateY(-4px); }
+        .feature-icon { font-size: 2rem; margin-bottom: 16px; }
+        .feature-card h3 { font-size: 1.2rem; margin-bottom: 8px; }
+        .feature-card p { color: var(--text-muted); font-size: 0.9rem; line-height: 1.6; }
+
+        /* Albums / Gallery */
+        .albums-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; }
+        .album-card {
+            aspect-ratio: 1; border-radius: 16px; overflow: hidden;
+            position: relative; cursor: pointer;
+            opacity: 0; transform: translateY(30px);
+        }
+        .album-card.visible { opacity: 1; transform: translateY(0); }
+        .album-card img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s; }
+        .album-card:hover img { transform: scale(1.05); }
+        .album-overlay {
+            position: absolute; inset: 0;
+            background: linear-gradient(transparent 60%, rgba(0,0,0,0.8));
+            display: flex; flex-direction: column; justify-content: flex-end;
+            padding: 20px; transition: opacity 0.3s;
+        }
+        .album-overlay h4 { font-weight: 600; font-size: 1rem; }
+        .album-overlay p { color: var(--text-muted); font-size: 0.85rem; }
+
+        /* Process timeline */
+        .timeline { position: relative; }
+        .timeline::before {
+            content: ''; position: absolute; left: 50%; transform: translateX(-50%);
+            width: 2px; height: 100%; background: linear-gradient(var(--primary), transparent);
+        }
+        .timeline-item {
+            display: flex; align-items: center; gap: 40px; margin-bottom: 60px;
+            opacity: 0; transform: translateX(-30px);
+        }
+        .timeline-item.visible { opacity: 1; transform: translateX(0); }
+        .timeline-item:nth-child(even) { flex-direction: row-reverse; transform: translateX(30px); }
+        .timeline-item:nth-child(even).visible { transform: translateX(0); }
+        .timeline-num {
+            width: 60px; height: 60px; border-radius: 50%;
+            background: var(--primary); display: flex; align-items: center;
+            justify-content: center; font-weight: 900; font-size: 1.3rem;
+            flex-shrink: 0; position: relative; z-index: 1;
+        }
+        .timeline-content { flex: 1; }
+        .timeline-content h3 { margin-bottom: 8px; }
+        .timeline-content p { color: var(--text-muted); line-height: 1.6; }
+
+        /* Footer */
+        footer { text-align: center; padding: 40px 20px; border-top: 1px solid rgba(255,255,255,0.06); color: var(--text-muted); font-size: 0.85rem; }
+
+        /* Responsive */
+        @media (max-width: 700px) {
+            .timeline::before { left: 30px; }
+            .timeline-item, .timeline-item:nth-child(even) { flex-direction: row; gap: 20px; transform: translateX(0); }
+            .hero h1 { font-size: 2.2rem; }
+            section { padding: 60px 20px; }
+        }
+    </style>
+</head>
+<body>
+    <button id="sound-toggle" class="sound-toggle-btn">🔊 Ambient: ON</button>
+
+    <!-- Hero -->
+    <section class="hero">
+        <div class="hero-content">
+            <div class="hero-badge">🎵 STUDIO DŹWIĘKU</div>
+            <h1>Ethereal<br><span class="gradient">Soundscapes</span></h1>
+            <p>Tworzymy ambientowe pejzaże dźwiękowe dla gier indie, filmów i medytacji. Każdy dźwięk opowiada swoją historię.</p>
+            <div class="hero-cta">
+                <a href="#albums" class="btn btn-primary">🎧 Odsłuchaj</a>
+                <a href="#process" class="btn btn-outline">Jak pracujemy →</a>
+            </div>
+        </div>
+        <div class="hero-wave">
+            <div class="bar"></div><div class="bar"></div><div class="bar"></div>
+            <div class="bar"></div><div class="bar"></div><div class="bar"></div>
+            <div class="bar"></div><div class="bar"></div>
+        </div>
+        <div class="scroll-indicator">
+            <span>Przewiń w dół</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>
+        </div>
+    </section>
+
+    <!-- Features -->
+    <section id="features">
+        <h2 class="section-title">Dlaczego my?</h2>
+        <p class="section-subtitle">Łączymy technologię z artyzmem</p>
+        <div class="features-grid">
+            <div class="feature-card scroll-anim">
+                <div class="feature-icon">🎚️</div>
+                <h3>Nagrania binauralne</h3>
+                <p>Dźwięk 3D nagrywany specjalistycznym sprzętem, który przenosi słuchacza w środek akcji.</p>
+            </div>
+            <div class="feature-card scroll-anim">
+                <div class="feature-icon">🎛️</div>
+                <h3>Projektowanie dźwięku</h3>
+                <p>Każdy sample jest ręcznie projektowany i miksowany, aby uzyskać unikalny charakter.</p>
+            </div>
+            <div class="feature-card scroll-anim">
+                <div class="feature-icon">🤝</div>
+                <h3>Współpraca z twórcami</h3>
+                <p>Dostosowujemy brzmienie do Twojej wizji artystycznej - od dark fantasy po kosmiczny horror.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Albums -->
+    <section id="albums">
+        <h2 class="section-title">Ostatnie realizacje</h2>
+        <p class="section-subtitle">Soundpacki i ścieżki dźwiękowe</p>
+        <div class="albums-grid">
+            <div class="album-card scroll-anim">
+                <div style="background:linear-gradient(135deg,#1e1b4b,#312e81);width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:4rem">🌲</div>
+                <div class="album-overlay"><h4>Forgotten Forest</h4><p>Ambient fantasy • 12 utworów</p></div>
+            </div>
+            <div class="album-card scroll-anim">
+                <div style="background:linear-gradient(135deg,#1c1917,#292524);width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:4rem">🏰</div>
+                <div class="album-overlay"><h4>Dark Citadel</h4><p>Dark fantasy • 8 utworów</p></div>
+            </div>
+            <div class="album-card scroll-anim">
+                <div style="background:linear-gradient(135deg,#0f172a,#1e3a5f);width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:4rem">🌊</div>
+                <div class="album-overlay"><h4>Ocean Depths</h4><p>Podwodny ambient • 6 utworów</p></div>
+            </div>
+            <div class="album-card scroll-anim">
+                <div style="background:linear-gradient(135deg,#1a0a2e,#3b0764);width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:4rem">✨</div>
+                <div class="album-overlay"><h4>Cosmic Drift</h4><p>Space ambient • 10 utworów</p></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Process -->
+    <section id="process">
+        <h2 class="section-title">Proces twórczy</h2>
+        <p class="section-subtitle">Jak powstają nasze dźwięki</p>
+        <div class="timeline">
+            <div class="timeline-item scroll-anim">
+                <div class="timeline-num">01</div>
+                <div class="timeline-content">
+                    <h3>🎙️ Nagranie terenowe</h3>
+                    <p>Rejestrujemy dźwięki w naturze i przestrzeniach akustycznych - od lasów po opuszczone budynki. Każdy dźwięk ma swoją historię.</p>
+                </div>
+            </div>
+            <div class="timeline-item scroll-anim">
+                <div class="timeline-num">02</div>
+                <div class="timeline-content">
+                    <h3>🔊 Synteza i przetwarzanie</h3>
+                    <p>W studio cyfrowym manipulujemy nagraniami, tworząc tekstury, warstwy i efekty. Używamy modularnych syntezatorów i niestandardowych pluginów.</p>
+                </div>
+            </div>
+            <div class="timeline-item scroll-anim">
+                <div class="timeline-num">03</div>
+                <div class="timeline-content">
+                    <h3>🎛️ Miks i mastering</h3>
+                    <p>Finalny miksing w formacie binauralnym i surround. Optymalizujemy pod kątem silników gier (Unity, Unreal) i platform streamingowych.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <p>© 2026 Ethereal Soundscapes Studio • Portfolio projektu audio-wizualnego</p>
+    </footer>
+
+    <script>
+        // === AMBIENT AUDIO ENGINE ===
+        class AmbientEngine {
+            constructor() {
+                this.audioCtx = null;
+                this.soundEnabled = true;
+                this.nodes = [];
+                this.initialized = false;
+                this.setupToggle();
+                this.setupScrollAnimations();
+            }
+
+            setupToggle() {
+                const btn = document.getElementById('sound-toggle');
+                btn.addEventListener('click', () => {
+                    this.soundEnabled = !this.soundEnabled;
+                    btn.textContent = this.soundEnabled ? '🔊 Ambient: ON' : '🔇 Ambient: OFF';
+                    if (this.soundEnabled) this.startAmbient();
+                    else this.stopAmbient();
+                });
+                // Start ambient on first interaction after page load - auto-init on scroll
+                window.addEventListener('scroll', () => {
+                    if (!this.initialized && this.soundEnabled) this.startAmbient();
+                }, { once: true });
+            }
+
+            startAmbient() {
+                if (this.initialized) {
+                    this.nodes.forEach(n => { try { n.gain.gain.value = 0.08; } catch(e) {} });
+                    return;
+                }
+                this.initialized = true;
+                this.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (this.audioCtx.state === 'suspended') this.audioCtx.resume();
+
+                // Create ambient drone
+                const masterGain = this.audioCtx.createGain();
+                masterGain.gain.value = 0.08;
+                masterGain.connect(this.audioCtx.destination);
+
+                // Drone 1 - low pad
+                const osc1 = this.audioCtx.createOscillator();
+                osc1.type = 'sine';
+                osc1.frequency.value = 55; // A1
+                const gain1 = this.audioCtx.createGain();
+                gain1.gain.value = 0.3;
+                osc1.connect(gain1);
+                gain1.connect(this.audioCtx.createGain());
+                gain1.connect(masterGain);
+                osc1.start();
+
+                // Drone 2 - fifth
+                const osc2 = this.audioCtx.createOscillator();
+                osc2.type = 'sine';
+                osc2.frequency.value = 82.41; // E2
+                const gain2 = this.audioCtx.createGain();
+                gain2.gain.value = 0.2;
+                osc2.connect(gain2);
+                gain2.connect(masterGain);
+                osc2.start();
+
+                // Drone 3 - airy pad (modulated)
+                const osc3 = this.audioCtx.createOscillator();
+                osc3.type = 'sine';
+                osc3.frequency.value = 110; // A2
+                const gain3 = this.audioCtx.createGain();
+                gain3.gain.value = 0.15;
+
+                const lfo = this.audioCtx.createOscillator();
+                lfo.frequency.value = 0.3;
+                const lfoGain = this.audioCtx.createGain();
+                lfoGain.gain.value = 30;
+                lfo.connect(lfoGain);
+                lfoGain.connect(osc3.frequency);
+                lfo.start();
+
+                osc3.connect(gain3);
+                gain3.connect(masterGain);
+                osc3.start();
+
+                // Noise bed (subtle)
+                const bufferSize = this.audioCtx.sampleRate;
+                const buffer = this.audioCtx.createBuffer(1, bufferSize, this.audioCtx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = Math.random() * 2 - 1;
+                }
+                const noise = this.audioCtx.createBufferSource();
+                noise.buffer = buffer;
+                noise.loop = true;
+                const noiseFilter = this.audioCtx.createBiquadFilter();
+                noiseFilter.type = 'lowpass';
+                noiseFilter.frequency.value = 200;
+                const noiseGain = this.audioCtx.createGain();
+                noiseGain.gain.value = 0.05;
+                noise.connect(noiseFilter);
+                noiseFilter.connect(noiseGain);
+                noiseGain.connect(masterGain);
+                noise.start();
+
+                this.nodes = [
+                    { osc: osc1, gain: gain1 },
+                    { osc: osc2, gain: gain2 },
+                    { osc: osc3, gain: gain3 },
+                ];
+            }
+
+            stopAmbient() {
+                this.nodes.forEach(n => {
+                    try { n.gain.gain.value = 0; } catch(e) {}
+                });
+            }
+
+            // Scroll-triggered animations
+            setupScrollAnimations() {
+                const observer = new IntersectionObserver((entries) => {
+                    entries.forEach(entry => {
+                        if (entry.isIntersecting) {
+                            entry.target.classList.add('visible');
+                        }
+                    });
+                }, { threshold: 0.2, rootMargin: '0px 0px -50px 0px' });
+
+                document.querySelectorAll('.scroll-anim').forEach(el => {
+                    el.style.transition = 'all 0.6s cubic-bezier(0.16, 1, 0.3, 1)';
+                    observer.observe(el);
+                });
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => new AmbientEngine());
+    </script>
+</body>
+</html>

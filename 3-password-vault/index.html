@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Password Vault - Security Analyzer</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', system-ui, sans-serif; background: #0a0e17; color: #e0e0e0; min-height: 100vh; padding: 20px; }
+        .app { max-width: 900px; margin: 0 auto; }
+        header { text-align: center; padding: 30px 0; }
+        h1 { font-size: 2.2rem; background: linear-gradient(135deg, #00d4ff, #00ff88); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+        .subtitle { color: #6b7280; margin-top: 5px; }
+
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        @media (max-width: 700px) { .grid { grid-template-columns: 1fr; } }
+
+        .card { background: #111827; border: 1px solid #1f2937; border-radius: 12px; padding: 24px; }
+        .card h2 { font-size: 1rem; margin-bottom: 16px; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.5px; }
+
+        .password-input-wrap { position: relative; }
+        #password-input { width: 100%; padding: 14px 16px; background: #0d1117; border: 2px solid #1f2937; border-radius: 8px; color: #e0e0e0; font-size: 1rem; transition: border-color 0.3s; }
+        #password-input:focus { outline: none; border-color: #00d4ff; }
+        #password-input.weak { border-color: #ef4444; }
+        #password-input.medium { border-color: #f59e0b; }
+        #password-input.strong { border-color: #10b981; }
+
+        .strength-bar { height: 6px; background: #1f2937; border-radius: 3px; margin: 16px 0; overflow: hidden; }
+        .strength-fill { height: 100%; width: 0%; border-radius: 3px; transition: all 0.3s; }
+        .strength-fill.weak { background: #ef4444; }
+        .strength-fill.medium { background: #f59e0b; }
+        .strength-fill.strong { background: #10b981; }
+
+        .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .stat { background: #0d1117; border-radius: 8px; padding: 12px; text-align: center; }
+        .stat-value { font-size: 1.5rem; font-weight: 700; color: #e0e0e0; }
+        .stat-label { font-size: 0.75rem; color: #6b7280; margin-top: 2px; }
+        .stat.good .stat-value { color: #10b981; }
+        .stat.bad .stat-value { color: #ef4444; }
+
+        .feedback { font-size: 0.85rem; line-height: 1.6; }
+        .feedback-item { padding: 6px 0; border-bottom: 1px solid #1f2937; }
+        .feedback-item:last-child { border: none; }
+        .feedback-item .icon { margin-right: 6px; }
+
+        .generator { margin-top: 12px; }
+        .gen-controls { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+        .gen-controls label { font-size: 0.85rem; color: #9ca3af; }
+        .gen-controls input[type="number"] { width: 60px; padding: 6px; background: #0d1117; border: 1px solid #1f2937; border-radius: 4px; color: #e0e0e0; }
+        .gen-controls input[type="checkbox"] { accent-color: #00d4ff; }
+        .btn { padding: 8px 20px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; transition: all 0.2s; }
+        .btn-primary { background: linear-gradient(135deg, #00d4ff, #0088cc); color: white; }
+        .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,212,255,0.3); }
+        .btn-secondary { background: #1f2937; color: #e0e0e0; }
+        .btn-secondary:hover { background: #374151; }
+
+        #generated-password { margin-top: 12px; padding: 12px; background: #0d1117; border: 1px solid #1f2937; border-radius: 6px; font-family: monospace; font-size: 1.2rem; text-align: center; color: #00ff88; word-break: break-all; display: none; }
+
+        .crack-time { margin-top: 16px; padding: 12px; background: #0d1117; border-radius: 8px; text-align: center; }
+        .crack-time .label { font-size: 0.8rem; color: #6b7280; }
+        .crack-time .value { font-size: 1.1rem; font-weight: 700; color: #f59e0b; margin-top: 4px; }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <header>
+            <h1>🔐 Password Vault</h1>
+            <p class="subtitle">Analiza siły hasła + generator bezpiecznych haseł</p>
+        </header>
+
+        <div class="grid">
+            <div class="card">
+                <h2>🧪 Analizuj hasło</h2>
+                <div class="password-input-wrap">
+                    <input type="text" id="password-input" placeholder="Wpisz hasło do analizy..." autocomplete="off">
+                </div>
+                <div class="strength-bar"><div class="strength-fill" id="strength-fill"></div></div>
+                <div id="strength-label" style="text-align:center;font-weight:600;margin-bottom:12px">Wpisz hasło aby rozpocząć</div>
+                <div class="stats">
+                    <div class="stat"><div class="stat-value" id="stat-length">0</div><div class="stat-label">Znaków</div></div>
+                    <div class="stat"><div class="stat-value" id="stat-entropy">0</div><div class="stat-label">Entropia (bity)</div></div>
+                    <div class="stat"><div class="stat-value" id="stat-charset">0</div><div class="stat-label">Zestaw znaków</div></div>
+                    <div class="stat" id="stat-crack-wrap"><div class="stat-value" id="stat-crack">Natychmiast</div><div class="stat-label">Czas złamania</div></div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>📋 Feedback</h2>
+                <div class="feedback" id="feedback-list">
+                    <div class="feedback-item" style="color:#6b7280">Wpisz hasło aby zobaczyć wskazówki</div>
+                </div>
+                <div class="crack-time">
+                    <div class="label">Szacowany czas złamania (brute-force)</div>
+                    <div class="value" id="crack-time-value">-</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card" style="margin-top:20px">
+            <h2>⚡ Generator haseł</h2>
+            <div class="generator">
+                <div class="gen-controls">
+                    <label>Długość: <input type="number" id="gen-length" value="16" min="8" max="64"></label>
+                    <label><input type="checkbox" id="gen-upper" checked> A-Z</label>
+                    <label><input type="checkbox" id="gen-lower" checked> a-z</label>
+                    <label><input type="checkbox" id="gen-digits" checked> 0-9</label>
+                    <label><input type="checkbox" id="gen-symbols"> !@#$%</label>
+                </div>
+                <button class="btn btn-primary" id="generate-btn">🔑 Generuj hasło</button>
+                <div id="generated-password"></div>
+            </div>
+        </div>
+    </div>
+    <script>
+        // === PASSWORD ANALYZER ===
+        class PasswordAnalyzer {
+            constructor() {
+                this.input = document.getElementById('password-input');
+                this.input.addEventListener('input', () => this.analyze());
+            }
+
+            analyze() {
+                const pwd = this.input.value;
+                this.updateStats(pwd);
+                this.updateStrength(pwd);
+                this.updateFeedback(pwd);
+                this.updateCrackTime(pwd);
+            }
+
+            calculateEntropy(pwd) {
+                let charsetSize = 0;
+                if (/[a-z]/.test(pwd)) charsetSize += 26;
+                if (/[A-Z]/.test(pwd)) charsetSize += 26;
+                if (/\d/.test(pwd)) charsetSize += 10;
+                if (/[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]/.test(pwd)) charsetSize += 32;
+                if (charsetSize === 0) return 0;
+                return Math.round(pwd.length * Math.log2(charsetSize));
+            }
+
+            getCharsetSize(pwd) {
+                let size = 0;
+                if (/[a-z]/.test(pwd)) size += 26;
+                if (/[A-Z]/.test(pwd)) size += 26;
+                if (/\d/.test(pwd)) size += 10;
+                if (/[^a-zA-Z0-9]/.test(pwd)) size += 32;
+                return size;
+            }
+
+            estimateCrackTime(entropy) {
+                const attemptsPerSecond = 1e10; // 10 billion guesses/sec
+                const combinations = Math.pow(2, entropy);
+                const seconds = combinations / attemptsPerSecond;
+
+                if (seconds < 1) return { text: 'Natychmiast', ms: seconds * 1000 };
+                if (seconds < 60) return { text: `${Math.round(seconds)} sekund`, ms: seconds * 1000 };
+                if (seconds < 3600) return { text: `${Math.round(seconds/60)} minut`, ms: seconds * 1000 };
+                if (seconds < 86400) return { text: `${Math.round(seconds/3600)} godzin`, ms: seconds * 1000 };
+                if (seconds < 31536000) return { text: `${Math.round(seconds/86400)} dni`, ms: seconds * 1000 };
+                if (seconds < 31536000*100) return { text: `${Math.round(seconds/31536000)} lat`, ms: seconds * 1000 };
+                return { text: `> 100 lat ✅`, ms: seconds * 1000 };
+            }
+
+            updateStats(pwd) {
+                document.getElementById('stat-length').textContent = pwd.length;
+                const entropy = this.calculateEntropy(pwd);
+                document.getElementById('stat-entropy').textContent = entropy;
+                document.getElementById('stat-charset').textContent = this.getCharsetSize(pwd);
+                
+                const crack = this.estimateCrackTime(entropy);
+                document.getElementById('stat-crack').textContent = crack.text;
+                document.getElementById('stat-crack-wrap').className = `stat ${entropy > 60 ? 'good' : entropy > 30 ? '' : 'bad'}`;
+                document.getElementById('crack-time-value').textContent = crack.text;
+            }
+
+            updateStrength(pwd) {
+                const entropy = this.calculateEntropy(pwd);
+                const fill = document.getElementById('strength-fill');
+                const label = document.getElementById('strength-label');
+                const input = this.input;
+                input.className = '';
+
+                input.classList.remove('weak', 'medium', 'strong');
+                fill.classList.remove('weak', 'medium', 'strong');
+
+                if (pwd.length === 0) {
+                    fill.style.width = '0%';
+                    label.textContent = 'Wpisz hasło aby rozpocząć';
+                    label.style.color = '#6b7280';
+                    return;
+                }
+
+                let pct, level;
+                if (entropy < 30) { pct = 25; level = 'Słabe'; fill.classList.add('weak'); input.classList.add('weak'); label.style.color = '#ef4444'; }
+                else if (entropy < 50) { pct = 50; level = 'Średnie'; fill.classList.add('medium'); input.classList.add('medium'); label.style.color = '#f59e0b'; }
+                else if (entropy < 70) { pct = 75; level = 'Dobre'; fill.classList.add('strong'); input.classList.add('strong'); label.style.color = '#10b981'; }
+                else { pct = 100; level = 'Bardzo silne!'; fill.classList.add('strong'); input.classList.add('strong'); label.style.color = '#00ff88'; }
+                fill.style.width = pct + '%';
+                label.textContent = `${level} (${entropy} bitów entropii)`;
+            }
+
+            updateFeedback(pwd) {
+                const list = document.getElementById('feedback-list');
+                list.innerHTML = '';
+                if (pwd.length === 0) {
+                    list.innerHTML = '<div class="feedback-item" style="color:#6b7280">Wpisz hasło aby zobaczyć wskazówki</div>';
+                    return;
+                }
+                const checks = [
+                    { test: pwd.length >= 12, msg: '✅ Długość 12+ znaków' },
+                    { test: pwd.length >= 16, msg: '✅ Długość 16+ znaków (zalecane)' },
+                    { test: /[a-z]/.test(pwd), msg: /[a-z]/.test(pwd) ? '✅ Małe litery' : '❌ Brak małych liter' },
+                    { test: /[A-Z]/.test(pwd), msg: /[A-Z]/.test(pwd) ? '✅ Duże litery' : '❌ Brak dużych liter' },
+                    { test: /\d/.test(pwd), msg: /\d/.test(pwd) ? '✅ Cyfry' : '❌ Brak cyfr' },
+                    { test: /[^a-zA-Z0-9]/.test(pwd), msg: /[^a-zA-Z0-9]/.test(pwd) ? '✅ Znaki specjalne' : '❌ Brak znaków specjalnych' },
+                    { test: !/(.)\1{2,}/.test(pwd), msg: /(.)\1{2,}/.test(pwd) ? '❌ Powtarzające się znaki' : '✅ Brak powtórzeń' },
+                    { test: !/^[a-zA-Z]+$/.test(pwd) && !/^\d+$/.test(pwd), msg: '✅ Różnorodność znaków' },
+                ];
+                checks.forEach(c => {
+                    const div = document.createElement('div');
+                    div.className = 'feedback-item';
+                    div.textContent = c.msg || (c.test ? '✅ OK' : '❌');
+                    div.style.color = c.test ? '#10b981' : '#ef4444';
+                    list.appendChild(div);
+                });
+            }
+
+            updateCrackTime(pwd) {
+                // Already updated in updateStats
+            }
+        }
+
+        // === PASSWORD GENERATOR ===
+        document.getElementById('generate-btn').addEventListener('click', () => {
+            const length = parseInt(document.getElementById('gen-length').value) || 16;
+            const useUpper = document.getElementById('gen-upper').checked;
+            const useLower = document.getElementById('gen-lower').checked;
+            const useDigits = document.getElementById('gen-digits').checked;
+            const useSymbols = document.getElementById('gen-symbols').checked;
+
+            let chars = '';
+            if (useUpper) chars += 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+            if (useLower) chars += 'abcdefghijklmnopqrstuvwxyz';
+            if (useDigits) chars += '0123456789';
+            if (useSymbols) chars += '!@#$%^&*()_+-=[]{}|;:,.<>?';
+
+            if (!chars) { alert('Wybierz przynajmniej jeden typ znaków!'); return; }
+
+            // Use crypto.getRandomValues for secure random
+            const array = new Uint32Array(length);
+            crypto.getRandomValues(array);
+            let password = '';
+            for (let i = 0; i < length; i++) {
+                password += chars[array[i] % chars.length];
+            }
+
+            const display = document.getElementById('generated-password');
+            display.textContent = password;
+            display.style.display = 'block';
+
+            // Auto-analyze
+            document.getElementById('password-input').value = password;
+            new PasswordAnalyzer().analyze();
+        });
+
+        // Start
+        document.addEventListener('DOMContentLoaded', () => new PasswordAnalyzer());
+    </script>
+</body>
+</html>

@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phishing Catch - Gra Edukacyjna</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', system-ui, sans-serif; background: #0f172a; color: #e2e8f0; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+        .app { max-width: 650px; width: 100%; }
+        header { text-align: center; margin-bottom: 24px; }
+        h1 { font-size: 2rem; background: linear-gradient(135deg, #f59e0b, #ef4444); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+        .subtitle { color: #64748b; margin-top: 4px; }
+
+        .game-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; padding: 12px 16px; background: #1e293b; border-radius: 8px; }
+        .game-header .score { font-size: 1.1rem; font-weight: 700; color: #f59e0b; }
+        .game-header .timer { font-size: 1.1rem; font-weight: 700; }
+        .game-header .timer.urgent { color: #ef4444; animation: pulse 0.5s ease-in-out infinite alternate; }
+        @keyframes pulse { from { opacity: 1; } to { opacity: 0.5; } }
+        .game-header .progress { font-size: 0.9rem; color: #64748b; }
+
+        .email-card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+        .email-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+        .email-sender { font-weight: 600; color: #e2e8f0; }
+        .email-sender .domain { font-size: 0.8rem; color: #64748b; font-weight: 400; display: block; margin-top: 2px; }
+        .email-subject { font-size: 1.1rem; font-weight: 600; margin-bottom: 12px; color: #f8fafc; }
+        .email-body { font-size: 0.9rem; line-height: 1.6; color: #cbd5e1; margin-bottom: 16px; }
+        .email-body .suspicious { background: rgba(239,68,68,0.2); padding: 0 4px; border-radius: 2px; border-bottom: 2px solid #ef4444; cursor: help; }
+
+        .email-actions { display: flex; gap: 12px; }
+        .btn { flex: 1; padding: 12px; border: none; border-radius: 8px; font-weight: 600; font-size: 1rem; cursor: pointer; transition: all 0.2s; }
+        .btn-safe { background: #22c55e; color: white; }
+        .btn-safe:hover { background: #16a34a; }
+        .btn-phish { background: #ef4444; color: white; }
+        .btn-phish:hover { background: #dc2626; }
+
+        .result-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.8); display: flex; align-items: center; justify-content: center; z-index: 100; }
+        .result-card { background: #1e293b; border: 1px solid #334155; border-radius: 16px; padding: 32px; max-width: 400px; width: 90%; text-align: center; }
+        .result-card h2 { font-size: 1.5rem; margin-bottom: 8px; }
+        .result-card .subtitle { font-size: 0.9rem; margin-bottom: 16px; }
+        .result-card .final-score { font-size: 3rem; font-weight: 700; color: #f59e0b; margin-bottom: 8px; }
+        .result-card .final-detail { color: #64748b; margin-bottom: 20px; }
+        .btn-restart { background: linear-gradient(135deg, #6366f1, #8b5cf6); color: white; padding: 12px 32px; border: none; border-radius: 8px; font-weight: 600; font-size: 1rem; cursor: pointer; }
+
+        .sound-toggle { position: fixed; top: 20px; right: 20px; background: #1e293b; border: 1px solid #334155; padding: 8px 12px; border-radius: 8px; color: #e2e8f0; cursor: pointer; z-index: 50; }
+    </style>
+</head>
+<body>
+    <button class="sound-toggle" id="sound-toggle">🔊 Dźwięk: ON</button>
+    <div class="app">
+        <header>
+            <h1>🎣 Phishing Catch</h1>
+            <p class="subtitle">Naucz się rozpoznawać próby oszustwa w mailach</p>
+        </header>
+
+        <div id="game">
+            <div class="game-header">
+                <span class="score">🏆 Wynik: <span id="score">0</span>/<span id="total">0</span></span>
+                <span class="timer" id="timer">⏱️ 30s</span>
+                <span class="progress" id="progress">Pytanie <span id="current-q">0</span>/5</span>
+            </div>
+
+            <div id="email-container">
+                <div class="email-card" id="email-card">
+                    <div class="email-header">
+                        <div>
+                            <div class="email-sender" id="sender">Nadawca</div>
+                            <div class="domain" id="domain">adres@email.com</div>
+                        </div>
+                        <div id="safety-badge"></div>
+                    </div>
+                    <div class="email-subject" id="subject">Temat wiadomości</div>
+                    <div class="email-body" id="body">Treść wiadomości</div>
+                    <div class="email-actions">
+                        <button class="btn btn-safe" id="safe-btn">✅ Bezpieczny</button>
+                        <button class="btn btn-phish" id="phish-btn">🚫 Phishing</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class PhishingGame {
+            constructor() {
+                this.score = 0;
+                this.currentQuestion = 0;
+                this.totalQuestions = 5;
+                this.timer = 30;
+                this.soundEnabled = true;
+                this.isPlaying = false;
+                this.audioCtx = null;
+
+                this.emails = [
+                    { sender: '"PayPal Security" <security@paypa1.com>', domain: 'paypa1.com', subject: '⚠️ Twoje konto zostało zablokowane!', body: 'Drogi użytkowniku, Twoje konto PayPal zostało tymczasowo zablokowane z powodu podejrzanej aktywności. <span class="suspicious" title="Podejrzany link">Kliknij tutaj, aby potwierdzić swoją tożsamość</span> i odblokować konto. Działaj natychmiast! Zespół PayPal', isPhish: true, explanation: 'To typowy phishing! Adres to "paypa1.com" (z cyfrą 1 zamiast "l"), a banki nigdy nie proszą o kliknięcie w linki w mailach.' },
+                    { sender: '"Google" <no-reply@google.com>', domain: 'google.com', subject: 'Nowe logowanie na Twoim koncie Google', body: 'Witaj, ktoś właśnie zalogował się na Twoje konto Google z nowego urządzenia. Jeśli to byłeś Ty, zignoruj tę wiadomość. Jeśli nie, <span class="suspicious" title="Prawdziwy link Google">zabezpiecz swoje konto</span>. Zespół Google', isPhish: false, explanation: 'To prawdziwy mail Google! Adres się zgadza (@google.com), a link prowadzi do oficjalnej strony. Google wysyła takie powiadomienia.' },
+                    { sender: '"NBP" <nbp@bezpieczenstwo-nbp.pl>', domain: 'bezpieczenstwo-nbp.pl', subject: '❗ Ważny komunikat - Twoje konto bankowe', body: 'Szanowni Państwo, Narodowy Bank Polski informuje o wykryciu nieprawidłowości na Pana/Pani koncie. Prosimy o natychmiastowe <span class="suspicious" title="Podejrzana domena">zalogowanie się przez ten link</span> w celu weryfikacji. W przypadku braku reakcji w ciągu 24h konto zostanie zablokowane.', isPhish: true, explanation: 'FAŁSZ! NBP to bank centralny - nie prowadzi kont klientów indywidualnych. Domena "bezpieczenstwo-nbp.pl" nie należy do NBP.' },
+                    { sender: '"Allegro" <zamowienia@allegro.pl>', domain: 'allegro.pl', subject: 'Potwierdzenie zamówienia #AL2024-89123', body: 'Dziękujemy za złożenie zamówienia na Allegro! Twój numer zamówienia: AL2024-89123. Zamówione przedmioty: Smartwatch XYZ. Status: Przyjęte do realizacji. Możesz sprawdzić status w swoim panelu na <span class="suspicious" title="Prawdziwy link Allegro">allegro.pl</span>.', isPhish: false, explanation: 'Prawdziwy mail! Adres @allegro.pl jest poprawny, a treść zawiera konkretne szczegóły zamówienia.' },
+                    { sender: '"InPost" <inpost@inpost-pl.online>', domain: 'inpost-pl.online', subject: '📦 Twoja paczka czeka na dopłatę 2,50 zł', body: 'Witaj, Twoja paczka jest w punkcie odbioru, ale brakuje 2,50 zł do opłaty. <span class="suspicious" title="Podejrzana domena">Kliknij tutaj, aby zapłacić kartą</span> i odebrać przesyłkę. Płatność zajmie 30 sekund. InPost', isPhish: true, explanation: 'TO JEST PHISHING! Prawdziwa domena InPost to "inpost.pl", a nie "inpost-pl.online". Firmy kurierskie nie wysyłają linków do dopłat.' }
+                ];
+
+                this.setupGame();
+                this.setupSound();
+            }
+
+            setupGame() {
+                document.getElementById('safe-btn').addEventListener('click', () => this.answer(false));
+                document.getElementById('phish-btn').addEventListener('click', () => this.answer(true));
+                document.getElementById('sound-toggle').addEventListener('click', () => this.toggleSound());
+                this.startGame();
+            }
+
+            setupSound() {
+                this.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+
+            playSound(type) {
+                if (!this.soundEnabled || !this.audioCtx) return;
+                if (this.audioCtx.state === 'suspended') this.audioCtx.resume();
+
+                const osc = this.audioCtx.createOscillator();
+                const gain = this.audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(this.audioCtx.destination);
+
+                if (type === 'correct') {
+                    osc.frequency.setValueAtTime(523, this.audioCtx.currentTime); // C5
+                    osc.frequency.setValueAtTime(659, this.audioCtx.currentTime + 0.1); // E5
+                    osc.frequency.setValueAtTime(784, this.audioCtx.currentTime + 0.2); // G5
+                    gain.gain.setValueAtTime(0.3, this.audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, this.audioCtx.currentTime + 0.4);
+                    osc.start();
+                    osc.stop(this.audioCtx.currentTime + 0.4);
+                } else if (type === 'wrong') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(200, this.audioCtx.currentTime);
+                    osc.frequency.linearRampToValueAtTime(100, this.audioCtx.currentTime + 0.3);
+                    gain.gain.setValueAtTime(0.3, this.audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, this.audioCtx.currentTime + 0.3);
+                    osc.start();
+                    osc.stop(this.audioCtx.currentTime + 0.3);
+                } else if (type === 'gameover') {
+                    osc.frequency.setValueAtTime(400, this.audioCtx.currentTime);
+                    osc.frequency.linearRampToValueAtTime(50, this.audioCtx.currentTime + 0.8);
+                    gain.gain.setValueAtTime(0.3, this.audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, this.audioCtx.currentTime + 0.8);
+                    osc.start();
+                    osc.stop(this.audioCtx.currentTime + 0.8);
+                }
+            }
+
+            toggleSound() {
+                this.soundEnabled = !this.soundEnabled;
+                document.getElementById('sound-toggle').textContent = this.soundEnabled ? '🔊 Dźwięk: ON' : '🔇 Dźwięk: OFF';
+            }
+
+            startGame() {
+                this.score = 0;
+                this.currentQuestion = 0;
+                this.timer = 30;
+                this.isPlaying = true;
+                this.shuffleEmails();
+                this.updateUI();
+                this.startTimer();
+                this.showEmail();
+            }
+
+            shuffleEmails() {
+                for (let i = this.emails.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [this.emails[i], this.emails[j]] = [this.emails[j], this.emails[i]];
+                }
+            }
+
+            startTimer() {
+                if (this.timerInterval) clearInterval(this.timerInterval);
+                this.timerInterval = setInterval(() => {
+                    this.timer--;
+                    document.getElementById('timer').textContent = `⏱️ ${this.timer}s`;
+                    document.getElementById('timer').className = `timer ${this.timer <= 10 ? 'urgent' : ''}`;
+                    if (this.timer <= 0) this.endGame();
+                }, 1000);
+            }
+
+            showEmail() {
+                if (this.currentQuestion >= this.totalQuestions || this.currentQuestion >= this.emails.length) {
+                    this.endGame();
+                    return;
+                }
+
+                const email = this.emails[this.currentQuestion];
+                document.getElementById('sender').textContent = email.sender;
+                document.getElementById('domain').textContent = email.domain;
+                document.getElementById('subject').textContent = email.subject;
+                document.getElementById('body').innerHTML = email.body;
+                document.getElementById('progress').innerHTML = `Pytanie <span id="current-q">${this.currentQuestion + 1}</span>/5`;
+
+                document.getElementById('email-card').style.opacity = '0';
+                setTimeout(() => {
+                    document.getElementById('email-card').style.transition = 'opacity 0.3s';
+                    document.getElementById('email-card').style.opacity = '1';
+                }, 50);
+            }
+
+            answer(userSaysPhish) {
+                if (!this.isPlaying) return;
+                const email = this.emails[this.currentQuestion];
+                const correct = userSaysPhish === email.isPhish;
+
+                if (correct) {
+                    this.score++;
+                    this.playSound('correct');
+                } else {
+                    this.playSound('wrong');
+                }
+
+                // Show explanation
+                const resultDiv = document.createElement('div');
+                resultDiv.style.cssText = `
+                    background: ${correct ? '#14532d' : '#7f1d1d'};
+                    border: 1px solid ${correct ? '#22c55e' : '#ef4444'};
+                    border-radius: 8px; padding: 16px; margin-bottom: 16px;
+                `;
+                resultDiv.innerHTML = `
+                    <strong style="color:${correct ? '#22c55e' : '#ef4444'}">
+                        ${correct ? '✅ Poprawnie!' : '❌ Błąd!'}
+                    </strong>
+                    <p style="margin-top:8px;font-size:0.85rem;color:#cbd5e1">${email.explanation}</p>
+                    <p style="margin-top:4px;font-size:0.8rem;color:#64748b">
+                        ${email.isPhish ? '🚫 To była próba phishingu.' : '✅ To był bezpieczny mail.'}
+                    </p>
+                `;
+                document.getElementById('email-container').prepend(resultDiv);
+                document.getElementById('safe-btn').disabled = true;
+                document.getElementById('phish-btn').disabled = true;
+
+                this.currentQuestion++;
+                this.updateUI();
+
+                setTimeout(() => {
+                    resultDiv.remove();
+                    document.getElementById('safe-btn').disabled = false;
+                    document.getElementById('phish-btn').disabled = false;
+                    this.showEmail();
+                }, 2500);
+            }
+
+            updateUI() {
+                document.getElementById('score').textContent = this.score;
+                document.getElementById('total').textContent = this.currentQuestion;
+            }
+
+            endGame() {
+                this.isPlaying = false;
+                clearInterval(this.timerInterval);
+                this.playSound('gameover');
+
+                const percent = Math.round((this.score / this.totalQuestions) * 100);
+                let grade = '';
+                if (percent === 100) grade = '🏆 Perfekcyjnie! Jesteś mistrzem cyberbezpieczeństwa!';
+                else if (percent >= 80) grade = '🛡️ Świetnie! Masz dobrą intuicję.';
+                else if (percent >= 60) grade = '👍 Nieźle, ale warto poćwiczyć więcej.';
+                else grade = '📚 Czas na naukę! Obejrzyj materiały o phishingu.';
+
+                const overlay = document.createElement('div');
+                overlay.className = 'result-overlay';
+                overlay.innerHTML = `
+                    <div class="result-card">
+                        <h2>${percent >= 80 ? '🎉 Gratulacje!' : '📖 Koniec gry'}</h2>
+                        <div class="final-score">${this.score}/${this.totalQuestions}</div>
+                        <div class="final-detail">${percent}% poprawnych odpowiedzi</div>
+                        <p style="font-size:1rem;margin-bottom:20px;color:#e2e8f0">${grade}</p>
+                        <button class="btn-restart" onclick="location.reload()">🔄 Zagraj ponownie</button>
+                    </div>
+                `;
+                document.body.appendChild(overlay);
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => new PhishingGame());
+    </script>
+</body>
+</html>

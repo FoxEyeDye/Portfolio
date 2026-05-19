@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Code Doctor</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css">
+</head>
+<body>
+    <div class="app">
+        <header>
+            <h1>🩺 AI Code Doctor</h1>
+            <p class="subtitle">Wklej zepsuty kod, AI go naprawi i wyjaśni błąd</p>
+        </header>
+
+        <div class="main-content">
+            <div class="editor-panel">
+                <div class="panel-header">
+                    <span class="panel-title">🔴 Kod z błędem</span>
+                    <div class="panel-actions">
+                        <select id="language-select">
+                            <option value="javascript">JavaScript</option>
+                            <option value="python">Python</option>
+                            <option value="html">HTML</option>
+                            <option value="css">CSS</option>
+                            <option value="typescript">TypeScript</option>
+                        </select>
+                        <button id="clear-btn" class="btn-secondary">Wyczyść</button>
+                    </div>
+                </div>
+                <textarea id="buggy-code" placeholder="Wklej tutaj kod z błędem...&#10;&#10;Przykład:&#10;function sum(a,b) {&#10;  return a + c;&#10;}">function sum(a,b) {
+  return a + c;
+}
+
+const result = sum(5, 10);
+console.log(result);
+</textarea>
+            </div>
+
+            <div class="action-bar">
+                <button id="fix-btn" class="btn-primary">
+                    <span class="btn-icon">🔧</span>
+                    Napraw kod
+                </button>
+                <div id="loading-indicator" class="loading hidden">
+                    <div class="spinner"></div>
+                    <span>AI analizuje kod...</span>
+                </div>
+            </div>
+
+            <div class="result-panel">
+                <div class="panel-header">
+                    <span class="panel-title">🟢 Naprawiony kod</span>
+                    <span id="status-badge" class="status-badge hidden"></span>
+                </div>
+                <div id="fixed-code" class="code-display">
+                    <pre><code class="language-javascript" id="code-output">// Kliknij "Napraw kod" aby zobaczyć wynik</code></pre>
+                    <button id="copy-btn" class="btn-secondary copy-btn hidden">📋 Kopiuj</button>
+                </div>
+            </div>
+
+            <div id="explanation" class="explanation hidden">
+                <h3>📝 Wyjaśnienie błędu</h3>
+                <p id="explanation-text"></p>
+                <div id="error-list"></div>
+            </div>
+        </div>
+
+        <div class="examples-section">
+            <h3>💡 Przykłady do testowania</h3>
+            <div class="examples-grid">
+                <button class="example-btn" data-example="xss">
+                    <span class="example-icon">⚠️</span>
+                    <span class="example-label">XSS Vulnerability</span>
+                </button>
+                <button class="example-btn" data-example="logic">
+                    <span class="example-icon">🧠</span>
+                    <span class="example-label">Błąd logiki</span>
+                </button>
+                <button class="example-btn" data-example="null">
+                    <span class="example-icon">💥</span>
+                    <span class="example-label">Null Reference</span>
+                </button>
+                <button class="example-btn" data-example="async">
+                    <span class="example-icon">⏳</span>
+                    <span class="example-label">Async/Await</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>

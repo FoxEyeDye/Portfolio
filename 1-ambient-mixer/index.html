@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ambient Soundscape Mixer</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app">
+        <header>
+            <h1>🌲 Ambient Soundscape</h1>
+            <p class="subtitle">Mikser dźwięków tła dla Twojej sesji RPG</p>
+        </header>
+
+        <div class="mixer">
+            <div class="sound-channel" data-sound="rain">
+                <div class="channel-info">
+                    <span class="channel-icon">🌧️</span>
+                    <span class="channel-name">Deszcz</span>
+                </div>
+                <div class="channel-controls">
+                    <input type="range" class="volume-slider" min="0" max="100" value="0">
+                    <span class="volume-value">0%</span>
+                    <button class="play-btn" data-playing="false">▶</button>
+                </div>
+            </div>
+
+            <div class="sound-channel" data-sound="campfire">
+                <div class="channel-info">
+                    <span class="channel-icon">🔥</span>
+                    <span class="channel-name">Ognisko</span>
+                </div>
+                <div class="channel-controls">
+                    <input type="range" class="volume-slider" min="0" max="100" value="0">
+                    <span class="volume-value">0%</span>
+                    <button class="play-btn" data-playing="false">▶</button>
+                </div>
+            </div>
+
+            <div class="sound-channel" data-sound="wind">
+                <div class="channel-info">
+                    <span class="channel-icon">🌬️</span>
+                    <span class="channel-name">Wiatr</span>
+                </div>
+                <div class="channel-controls">
+                    <input type="range" class="volume-slider" min="0" max="100" value="0">
+                    <span class="volume-value">0%</span>
+                    <button class="play-btn" data-playing="false">▶</button>
+                </div>
+            </div>
+
+            <div class="sound-channel" data-sound="tavern">
+                <div class="channel-info">
+                    <span class="channel-icon">🍺</span>
+                    <span class="channel-name">Karczma</span>
+                </div>
+                <div class="channel-controls">
+                    <input type="range" class="volume-slider" min="0" max="100" value="0">
+                    <span class="volume-value">0%</span>
+                    <button class="play-btn" data-playing="false">▶</button>
+                </div>
+            </div>
+
+            <div class="sound-channel" data-sound="birds">
+                <div class="channel-info">
+                    <span class="channel-icon">🐦</span>
+                    <span class="channel-name">Ptaki</span>
+                </div>
+                <div class="channel-controls">
+                    <input type="range" class="volume-slider" min="0" max="100" value="0">
+                    <span class="volume-value">0%</span>
+                    <button class="play-btn" data-playing="false">▶</button>
+                </div>
+            </div>
+
+            <div class="sound-channel" data-sound="thunder">
+                <div class="channel-info">
+                    <span class="channel-icon">⛈️</span>
+                    <span class="channel-name">Burza</span>
+                </div>
+                <div class="channel-controls">
+                    <input type="range" class="volume-slider" min="0" max="100" value="0">
+                    <span class="volume-value">0%</span>
+                    <button class="play-btn" data-playing="false">▶</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="controls-bar">
+            <div class="master-volume">
+                <label>🔊 Master</label>
+                <input type="range" class="master-slider" min="0" max="100" value="80">
+                <span class="master-value">80%</span>
+            </div>
+            <div class="presets">
+                <label>Presety:</label>
+                <button class="preset-btn" data-preset="forest">🌲 Las</button>
+                <button class="preset-btn" data-preset="storm">⛈️ Sztorm</button>
+                <button class="preset-btn" data-preset="tavern">🍺 Tawerna</button>
+                <button class="save-preset-btn">💾 Zapisz własny</button>
+            </div>
+        </div>
+
+        <div class="visualizer">
+            <canvas id="audio-visualizer"></canvas>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

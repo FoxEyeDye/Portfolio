@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AudioVault - Bezpieczna platforma assetów dźwiękowych</title>
+    <script src="https://unpkg.com/wavesurfer.js@7"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', system-ui, sans-serif; background: #0a0e17; color: #e2e8f0; }
+
+        /* Navbar */
+        .navbar { background: rgba(15,23,42,0.95); backdrop-filter: blur(10px); border-bottom: 1px solid #1e293b; padding: 0 20px; position: sticky; top: 0; z-index: 100; }
+        .navbar-inner { max-width: 1200px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; height: 64px; }
+        .logo { font-size: 1.4rem; font-weight: 800; background: linear-gradient(135deg, #6366f1, #a78bfa); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+        .nav-links { display: flex; align-items: center; gap: 24px; }
+        .nav-links a { color: #94a3b8; text-decoration: none; font-size: 0.9rem; transition: color 0.2s; }
+        .nav-links a:hover { color: #e2e8f0; }
+        .nav-links .cart-badge { background: #6366f1; color: white; padding: 2px 8px; border-radius: 12px; font-size: 0.75rem; margin-left: 4px; }
+        .btn-auth { padding: 8px 20px; background: linear-gradient(135deg, #6366f1, #8b5cf6); border: none; border-radius: 8px; color: white; font-weight: 600; cursor: pointer; font-size: 0.85rem; }
+
+        /* Hero */
+        .hero { max-width: 1200px; margin: 0 auto; padding: 80px 20px 60px; text-align: center; }
+        .hero h1 { font-size: clamp(2rem, 5vw, 3.5rem); font-weight: 800; margin-bottom: 16px; }
+        .hero h1 span { background: linear-gradient(135deg, #6366f1, #a78bfa); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+        .hero p { color: #64748b; font-size: 1.1rem; max-width: 600px; margin: 0 auto 32px; }
+
+        .search-bar { max-width: 500px; margin: 0 auto; display: flex; gap: 8px; }
+        .search-bar input { flex: 1; padding: 12px 16px; background: #1e293b; border: 1px solid #334155; border-radius: 8px; color: #e2e8f0; font-size: 0.95rem; }
+        .search-bar input:focus { outline: none; border-color: #6366f1; }
+        .search-bar button { padding: 12px 24px; background: #6366f1; border: none; border-radius: 8px; color: white; font-weight: 600; cursor: pointer; }
+
+        /* Soundpacks Grid */
+        .section { max-width: 1200px; margin: 0 auto; padding: 40px 20px; }
+        .section-title { font-size: 1.5rem; font-weight: 700; margin-bottom: 24px; display: flex; align-items: center; gap: 8px; }
+
+        .soundpacks-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(350px, 1fr)); gap: 24px; }
+
+        .soundpack-card {
+            background: #111827; border: 1px solid #1f2937; border-radius: 16px;
+            overflow: hidden; transition: all 0.3s;
+        }
+        .soundpack-card:hover { border-color: #6366f1; transform: translateY(-2px); box-shadow: 0 8px 30px rgba(99,102,241,0.1); }
+
+        .soundpack-preview {
+            height: 120px; background: #1e293b; position: relative;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .soundpack-preview .waveform { width: 100%; height: 100%; }
+        .soundpack-preview .play-overlay {
+            position: absolute; width: 48px; height: 48px; border-radius: 50%;
+            background: rgba(99,102,241,0.9); display: flex; align-items: center;
+            justify-content: center; cursor: pointer; transition: all 0.3s;
+            font-size: 1.2rem;
+        }
+        .soundpack-preview .play-overlay:hover { transform: scale(1.1); }
+
+        .soundpack-info { padding: 20px; }
+        .soundpack-info .tags { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
+        .soundpack-info .tag { font-size: 0.7rem; padding: 3px 8px; border-radius: 4px; background: rgba(99,102,241,0.15); color: #a5b4fc; }
+        .soundpack-info h3 { font-size: 1.1rem; margin-bottom: 4px; }
+        .soundpack-info .author { font-size: 0.8rem; color: #64748b; margin-bottom: 8px; }
+        .soundpack-info .description { font-size: 0.85rem; color: #94a3b8; line-height: 1.5; margin-bottom: 12px; }
+        .soundpack-info .meta { display: flex; justify-content: space-between; align-items: center; }
+        .soundpack-info .price { font-size: 1.3rem; font-weight: 700; color: #a78bfa; }
+        .soundpack-info .btn-cart { padding: 8px 20px; background: #6366f1; border: none; border-radius: 8px; color: white; font-weight: 600; cursor: pointer; font-size: 0.85rem; transition: all 0.2s; }
+        .soundpack-info .btn-cart:hover { background: #4f46e5; }
+        .soundpack-info .btn-cart.in-cart { background: #22c55e; }
+
+        /* Cart sidebar */
+        .cart-sidebar {
+            position: fixed; top: 0; right: -400px; width: 380px; height: 100vh;
+            background: #111827; border-left: 1px solid #1f2937;
+            transition: right 0.3s; z-index: 200; padding: 24px;
+            display: flex; flex-direction: column;
+        }
+        .cart-sidebar.open { right: 0; }
+        .cart-sidebar h2 { margin-bottom: 20px; font-size: 1.3rem; }
+        .cart-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 199; display: none; }
+        .cart-overlay.open { display: block; }
+        .cart-items { flex: 1; overflow-y: auto; }
+        .cart-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #1f2937; }
+        .cart-item-name { font-size: 0.9rem; }
+        .cart-item-price { color: #a78bfa; font-weight: 600; }
+        .cart-item-remove { background: none; border: none; color: #ef4444; cursor: pointer; font-size: 0.8rem; }
+        .cart-total { padding: 16px 0; border-top: 1px solid #1f2937; margin-top: auto; }
+        .cart-total .total-line { display: flex; justify-content: space-between; font-size: 1.1rem; font-weight: 700; margin-bottom: 16px; }
+        .btn-checkout { width: 100%; padding: 14px; background: linear-gradient(135deg, #6366f1, #8b5cf6); border: none; border-radius: 8px; color: white; font-weight: 700; font-size: 1rem; cursor: pointer; }
+        .btn-checkout:hover { opacity: 0.9; }
+        .cart-empty { color: #64748b; text-align: center; padding: 40px 0; }
+
+        /* Footer */
+        footer { text-align: center; padding: 40px 20px; border-top: 1px solid #1f2937; color: #64748b; font-size: 0.85rem; }
+
+        /* Modal */
+        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 300; display: none; align-items: center; justify-content: center; }
+        .modal-overlay.open { display: flex; }
+        .modal { background: #111827; border: 1px solid #1f2937; border-radius: 16px; padding: 32px; max-width: 420px; width: 90%; }
+        .modal h2 { margin-bottom: 16px; }
+        .modal input { width: 100%; padding: 12px; background: #1e293b; border: 1px solid #334155; border-radius: 8px; color: #e2e8f0; margin-bottom: 12px; }
+        .modal .btn-modal { width: 100%; padding: 12px; background: #6366f1; border: none; border-radius: 8px; color: white; font-weight: 600; cursor: pointer; }
+        .modal .modal-close { background: none; border: none; color: #64748b; cursor: pointer; float: right; font-size: 1.2rem; }
+
+        .security-badges { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 24px; }
+        .security-badge { padding: 8px 16px; background: rgba(99,102,241,0.1); border: 1px solid rgba(99,102,241,0.2); border-radius: 8px; font-size: 0.8rem; color: #a5b4fc; }
+    </style>
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar">
+        <div class="navbar-inner">
+            <div class="logo">🎵 AudioVault</div>
+            <div class="nav-links">
+                <a href="#">Odkrywaj</a>
+                <a href="#library">Biblioteka</a>
+                <a href="#" onclick="toggleCart()">🛒 Koszyk <span class="cart-badge" id="cart-count">0</span></a>
+                <button class="btn-auth" onclick="toggleAuthModal()">Zaloguj się</button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero -->
+    <div class="hero">
+        <h1>Bezpieczna dystrybucja<br><span>assetów dźwiękowych</span></h1>
+        <p>Profesjonalne soundpacki do gier, filmów i produkcji muzycznej. Z Signed URLs, ochroną CSRF i bezpiecznym logowaniem.</p>
+        <div class="search-bar">
+            <input type="text" placeholder="🔍 Szukaj dźwięków..." id="search-input" oninput="filterPacks()">
+            <button>Szukaj</button>
+        </div>
+        <div class="security-badges">
+            <span class="security-badge">🔒 Signed URLs (24h expiry)</span>
+            <span class="security-badge">🛡️ CSRF Protection</span>
+            <span class="security-badge">⏱️ Rate Limiting</span>
+            <span class="security-badge">🔐 JWT Auth</span>
+        </div>
+    </div>
+
+    <!-- Soundpacks -->
+    <div class="section" id="library">
+        <h2 class="section-title">🎧 Popularne soundpacki</h2>
+        <div class="soundpacks-grid" id="soundpacks-grid"></div>
+    </div>
+
+    <!-- Cart Overlay -->
+    <div class="cart-overlay" id="cart-overlay" onclick="toggleCart()"></div>
+    <div class="cart-sidebar" id="cart-sidebar">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+            <h2>🛒 Koszyk</h2>
+            <button onclick="toggleCart()" style="background:none;border:none;color:#64748b;cursor:pointer;font-size:1.2rem">✕</button>
+        </div>
+        <div class="cart-items" id="cart-items">
+            <div class="cart-empty">Koszyk jest pusty</div>
+        </div>
+        <div class="cart-total" id="cart-total" style="display:none">
+            <div class="total-line"><span>Razem:</span><span id="total-price">0 PLN</span></div>
+            <button class="btn-checkout" onclick="checkout()">💰 Przejdź do kasy (Stripe)</button>
+        </div>
+    </div>
+
+    <!-- Auth Modal -->
+    <div class="modal-overlay" id="auth-modal">
+        <div class="modal">
+            <button class="modal-close" onclick="toggleAuthModal()">✕</button>
+            <h2>🔐 Logowanie</h2>
+            <input type="email" placeholder="Email" id="login-email">
+            <input type="password" placeholder="Hasło" id="login-password">
+            <button class="btn-modal" onclick="handleLogin()">Zaloguj się</button>
+            <p style="text-align:center;margin-top:12px;font-size:0.85rem;color:#64748b">Rate limit: 5 prób/minutę</p>
+        </div>
+    </div>
+
+    <footer>
+        <p>© 2026 AudioVault • Pełna wersja: Next.js + Supabase + Stripe + Wavesurfer.js</p>
+    </footer>
+
+    <script>
+        // === DATA ===
+        const soundpacks = [
+            { id: 1, name: 'Forgotten Forest', author: 'Ethereal Soundscapes', desc: '12 ambientowych ścieżek fantasy z nagrań terenowych.', tags: ['ambient', 'fantasy', 'nature'], price: 29, color: '#1e1b4b' },
+            { id: 2, name: 'Dark Citadel', author: 'Ethereal Soundscapes', desc: 'Mroczne, industrialne dźwięki do dark fantasy i horroru.', tags: ['dark', 'industrial', 'horror'], price: 39, color: '#1c1917' },
+            { id: 3, name: 'Ocean Depths', author: 'Ethereal Soundscapes', desc: 'Podwodny ambient z nagrań hydrofonowych i syntezy.', tags: ['ambient', 'water', 'meditation'], price: 24, color: '#0f172a' },
+            { id: 4, name: 'Cyberpunk City', author: 'Neon Audio', desc: 'Neonowe, futurystyczne pejzaże dźwiękowe.', tags: ['cyberpunk', 'synth', 'urban'], price: 34, color: '#1a0a2e' },
+            { id: 5, name: 'Meditation Bundle', author: 'Zen Sounds', desc: 'Pakiety do medytacji i jogi z nagraniami binuralnymi.', tags: ['meditation', 'calm', 'binaural'], price: 19, color: '#052e16' },
+            { id: 6, name: 'RPG Battle Pack', author: 'Quest Audio', desc: 'Dźwięki walki, magii i potworów do gier RPG.', tags: ['rpg', 'combat', 'magic'], price: 44, color: '#2e1065' },
+        ];
+
+        let cart = [];
+        let wavesurferInstances = {};
+
+        // === RENDER SOUNDPACKS ===
+        function renderPacks(packs) {
+            const grid = document.getElementById('soundpacks-grid');
+            grid.innerHTML = '';
+            packs.forEach((pack, index) => {
+                const card = document.createElement('div');
+                card.className = 'soundpack-card';
+                card.dataset.id = pack.id;
+                card.innerHTML = `
+                    <div class="soundpack-preview" id="preview-${pack.id}" style="background:${pack.color}">
+                        <div class="waveform" id="waveform-${pack.id}"></div>
+                        <div class="play-overlay" id="play-${pack.id}" onclick="togglePlay(${pack.id})">▶</div>
+                    </div>
+                    <div class="soundpack-info">
+                        <div class="tags">${pack.tags.map(t => `<span class="tag">${t}</span>`).join('')}</div>
+                        <h3>${pack.name}</h3>
+                        <div class="author">${pack.author}</div>
+                        <div class="description">${pack.desc}</div>
+                        <div class="meta">
+                            <span class="price">${pack.price} PLN</span>
+                            <button class="btn-cart" id="cart-btn-${pack.id}" onclick="addToCart(${pack.id})">Dodaj do koszyka</button>
+                        </div>
+                    </div>
+                `;
+                grid.appendChild(card);
+
+                // Init WaveSurfer
+                setTimeout(() => initWaveform(pack.id), 100);
+            });
+        }
+
+        function initWaveform(id) {
+            const waveformDiv = document.getElementById(`waveform-${id}`);
+            if (!waveformDiv || waveformDiv.dataset.initialized) return;
+            waveformDiv.dataset.initialized = 'true';
+
+            try {
+                const ws = WaveSurfer.create({
+                    container: `#waveform-${id}`,
+                    waveColor: 'rgba(165, 180, 252, 0.4)',
+                    progressColor: '#6366f1',
+                    barWidth: 2,
+                    barGap: 1,
+                    barRadius: 2,
+                    height: 120,
+                    cursorWidth: 0,
+                    responsive: true,
+                    normalize: true,
+                });
+
+                // Generate synthetic waveform (in production: real audio file)
+                const sampleRate = 44100;
+                const duration = 3;
+                const length = sampleRate * duration;
+                const arr = new Float32Array(length);
+                for (let i = 0; i < length; i++) {
+                    arr[i] = Math.sin(2 * Math.PI * (200 + i / length * 400) * i / sampleRate) * 0.5
+                        + Math.sin(2 * Math.PI * (300 + Math.sin(i / sampleRate * 2) * 100) * i / sampleRate) * 0.3
+                        + (Math.random() - 0.5) * 0.2;
+                }
+                ws.loadDecodedBuffer(arr);
+
+                ws.on('finish', () => {
+                    const btn = document.getElementById(`play-${id}`);
+                    if (btn) btn.textContent = '▶';
+                });
+
+                wavesurferInstances[id] = ws;
+            } catch(e) {
+                console.log('WaveSurfer init skipped for', id);
+            }
+        }
+
+        let currentlyPlaying = null;
+
+        function togglePlay(id) {
+            const ws = wavesurferInstances[id];
+            if (!ws) return;
+
+            if (currentlyPlaying && currentlyPlaying !== id) {
+                const prev = wavesurferInstances[currentlyPlaying];
+                if (prev) { prev.pause(); document.getElementById(`play-${currentlyPlaying}`).textContent = '▶'; }
+            }
+
+            if (ws.isPlaying()) {
+                ws.pause();
+                document.getElementById(`play-${id}`).textContent = '▶';
+                currentlyPlaying = null;
+            } else {
+                ws.play();
+                document.getElementById(`play-${id}`).textContent = '⏸';
+                currentlyPlaying = id;
+            }
+        }
+
+        // === CART ===
+        function addToCart(id) {
+            const pack = soundpacks.find(p => p.id === id);
+            if (!pack) return;
+            if (cart.find(c => c.id === id)) return;
+
+            cart.push(pack);
+            updateCartUI();
+            document.getElementById(`cart-btn-${id}`).textContent = '✓ W koszyku';
+            document.getElementById(`cart-btn-${id}`).classList.add('in-cart');
+        }
+
+        function removeFromCart(id) {
+            cart = cart.filter(c => c.id !== id);
+            updateCartUI();
+            const btn = document.getElementById(`cart-btn-${id}`);
+            if (btn) {
+                btn.textContent = 'Dodaj do koszyka';
+                btn.classList.remove('in-cart');
+            }
+        }
+
+        function updateCartUI() {
+            document.getElementById('cart-count').textContent = cart.length;
+            const itemsDiv = document.getElementById('cart-items');
+            const totalDiv = document.getElementById('cart-total');
+
+            if (cart.length === 0) {
+                itemsDiv.innerHTML = '<div class="cart-empty">Koszyk jest pusty</div>';
+                totalDiv.style.display = 'none';
+                return;
+            }
+
+            let html = '';
+            let total = 0;
+            cart.forEach(item => {
+                total += item.price;
+                html += `
+                    <div class="cart-item">
+                        <div>
+                            <div class="cart-item-name">${item.name}</div>
+                            <div style="font-size:0.75rem;color:#64748b">${item.author}</div>
+                        </div>
+                        <div style="display:flex;align-items:center;gap:8px">
+                            <span class="cart-item-price">${item.price} PLN</span>
+                            <button class="cart-item-remove" onclick="removeFromCart(${item.id})">✕</button>
+                        </div>
+                    </div>
+                `;
+            });
+            itemsDiv.innerHTML = html;
+            document.getElementById('total-price').textContent = total + ' PLN';
+            totalDiv.style.display = 'block';
+        }
+
+        function toggleCart() {
+            document.getElementById('cart-sidebar').classList.toggle('open');
+            document.getElementById('cart-overlay').classList.toggle('open');
+        }
+
+        function checkout() {
+            if (cart.length === 0) return;
+            alert(`🔒 Stripe Checkout\n\nProdukty: ${cart.map(c => c.name).join(', ')}\nKwota: ${cart.reduce((a,b) => a + b.price, 0)} PLN\n\nSigned URLs z 24h expiracy wygenerowane.\n(Pełna implementacja w wersji backendowej)`);
+        }
+
+        // === AUTH ===
+        function toggleAuthModal() {
+            document.getElementById('auth-modal').classList.toggle('open');
+        }
+
+        let loginAttempts = 0;
+        function handleLogin() {
+            loginAttempts++;
+            if (loginAttempts > 5) {
+                alert('⏱️ Rate limit osiągnięty! Odczekaj minutę.');
+                return;
+            }
+            const email = document.getElementById('login-email').value;
+            if (email) {
+                alert(`✅ Zalogowano jako ${email}\n\n(Pełna implementacja auth przez Supabase JWT w wersji produkcyjnej)`);
+                toggleAuthModal();
+            } else {
+                alert('Wpisz email');
+            }
+        }
+
+        // === SEARCH ===
+        function filterPacks() {
+            const query = document.getElementById('search-input').value.toLowerCase();
+            const filtered = soundpacks.filter(p =>
+                p.name.toLowerCase().includes(query) ||
+                p.tags.some(t => t.includes(query))
+            );
+            renderPacks(filtered);
+        }
+
+        // === DOWNLOAD SIMULATION ===
+        function simulateDownload(packId) {
+            const pack = soundpacks.find(p => p.id === packId);
+            // In production: generate signed URL
+            const signedUrl = `https://api.audiovault.dev/download/${packId}?token=eyJhbGciOiJIUzI1NiIs...&expires=${Date.now() + 86400000}`;
+            console.log(`🔗 Signed URL generated for ${pack.name}:`, signedUrl);
+            return signedUrl;
+        }
+
+        // === INIT ===
+        document.addEventListener('DOMContentLoaded', () => {
+            renderPacks(soundpacks);
+
+            // Close cart on Escape
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    document.getElementById('cart-sidebar').classList.remove('open');
+                    document.getElementById('cart-overlay').classList.remove('open');
+                }
+            });
+        });
+    </script>
+</body>
+</html>
